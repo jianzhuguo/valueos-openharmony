@@ -54,6 +54,20 @@ Aligned with the core contract and `ValueOSRuntime`. In-memory paths are tested 
 
 LiteOS-M is **not Linux**: this is a separate kernel port from `valueos-openeuler`, not a config flag.
 
+## Sample data (mock pipeline)
+
+`MockAbilityManager::demo()` seeds two abilities; tests assert the full
+sample → decide → apply → flush path. Example of the policy actions a tick
+produces (from `full_pipeline_mock_system_to_kernel`):
+
+| pid | ability | QoS | policy action |
+|-----|---------|-----|---------------|
+| 2001 | mock:entry | High | priority=1, slice=12ms |
+| 2002 | mock:background | Background | priority=3, slice=12ms |
+
+`MockKernelHook` records every flush: `applied_actions` + score-table
+snapshots, so off-device runs are fully inspectable.
+
 ## Build
 
 ```bash
