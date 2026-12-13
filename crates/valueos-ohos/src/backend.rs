@@ -15,6 +15,7 @@ use valueos_core::backend::{BackendError, ScheduleBackend, TaskId, TaskSource};
 use valueos_core::types::{ScheduleDecision, TaskContext};
 
 use crate::types::{AbilityRecord, KernelPolicyAction, QosLevel};
+use valueos_core::embodied::{EmbodiedMeta, TaskClass};
 
 /// Off-device stand-in for the OHOS ability manager / QoS stream.
 ///
@@ -45,6 +46,8 @@ impl MockAbilityManager {
             memory_usage: 0.2,
             io_wait: 0.05,
             runtime_secs: 12.0,
+            task_class: TaskClass::Interaction,
+            meta: EmbodiedMeta::default(),
         });
         mock.enqueue(AbilityRecord {
             pid: 2002,
@@ -54,6 +57,8 @@ impl MockAbilityManager {
             memory_usage: 0.1,
             io_wait: 0.4,
             runtime_secs: 600.0,
+            task_class: TaskClass::System,
+            meta: EmbodiedMeta::default(),
         });
         mock
     }
@@ -317,6 +322,8 @@ pub fn demo_record(pid: u32, name: &str, qos: QosLevel) -> AbilityRecord {
         memory_usage: 0.2,
         io_wait: 0.1,
         runtime_secs: 30.0,
+        task_class: TaskClass::Interaction,
+        meta: EmbodiedMeta::default(),
     }
 }
 
@@ -349,7 +356,7 @@ mod tests {
         assert_eq!(source.tracked_tasks(), 2);
 
         let entry = tasks.iter().find(|t| t.pid == 10).unwrap();
-        assert_eq!(entry.task_type, "interactive");
+        assert_eq!(entry.task_type, "interaction");
         assert_eq!(entry.task_id, "10");
     }
 

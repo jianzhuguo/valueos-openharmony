@@ -6,6 +6,7 @@
 //! portable intermediate form.
 
 use serde::{Deserialize, Serialize};
+use valueos_core::embodied::{EmbodiedMeta, TaskClass};
 
 /// QoS level as defined by the OpenHarmony scheduling framework.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,14 +54,21 @@ pub struct AbilityRecord {
     pub io_wait: f64,
     /// Seconds since the ability started
     pub runtime_secs: f64,
+    /// 具身任务类别（架构草案 §2.1）
+    pub task_class: TaskClass,
+    /// 具身打分元数据（周期/松弛/目标归因/保鲜期，架构草案 §2.2）
+    pub meta: EmbodiedMeta,
 }
 
 impl AbilityRecord {
     /// Normalize into a core [`TaskContext`](valueos_core::types::TaskContext).
+    ///
+    /// `task_type` 携带任务类别标签（具身打分按类别归因），`features`
+    /// 携带 [`EmbodiedMeta`]。
     pub fn to_task_context(&self) -> valueos_core::types::TaskContext {
         valueos_core::types::TaskContext {
             task_id: self.pid.to_string(),
-            task_type: qos_task_type(self.qos),
+            task_type: self.task_class.as_str().to_string(),
             pid: self.pid,
             ppid: 0,
             command: self.name.clone(),
@@ -69,16 +77,20 @@ impl AbilityRecord {
             io_wait: self.io_wait.clamp(0.0, 1.0),
             runtime: self.runtime_secs.max(0.0),
             user_id: None,
-            features: std::collections::HashMap::new(),
+            features: self.meta.to_features(),
         }
     }
-}
 
-fn qos_task_type(qos: QosLevel) -> String {
-    match qos {
-        QosLevel::Critical | QosLevel::High => "interactive".to_string(),
-        QosLevel::Medium => "user".to_string(),
-        QosLevel::Low | QosLevel::Background => "background".to_string(),
+    /// 设置任务类别。
+    pub fn with_class(mut self, class: TaskClass) -> Self {
+        self.task_class = class;
+        self
+    }
+
+    /// 设置打分元数据。
+    pub fn with_meta(mut self, meta: EmbodiedMeta) -> Self {
+        self.meta = meta;
+        self
     }
 }
 
