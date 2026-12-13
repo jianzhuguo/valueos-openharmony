@@ -9,7 +9,8 @@
 
 use valueos_core::density::{DensityCalculator, ResourceWeights};
 use valueos_core::embodied::{
-    gate_for, EmbodiedAssessor, EmbodiedMeta, Gate, RobotMode, TaskClass,
+    gate_for, EmbodiedAssessor, EmbodiedMeta, FeedbackTracker, Gate, RobotMode, TaskClass,
+    TaskOutcome,
 };
 use valueos_core::priority::PriorityScheduler;
 use valueos_core::types::Priority;
@@ -141,7 +142,7 @@ struct Row {
     priority: Priority,
 }
 
-fn evaluate(mode: RobotMode, records: &[AbilityRecord]) -> Vec<Row> {
+fn evaluate(mode: RobotMode, records: &[AbilityRecord], feedback: &FeedbackTracker) -> Vec<Row> {
     let assessor = EmbodiedAssessor::new();
     let density = DensityCalculator::new().with_weights(ResourceWeights::embodied());
     let decider = PriorityScheduler::new();
@@ -151,9 +152,10 @@ fn evaluate(mode: RobotMode, records: &[AbilityRecord]) -> Vec<Row> {
         .iter()
         .map(|record| {
             let task = record.to_task_context();
-            let vv = assessor.assess(&task);
+            let vv = feedback.correct_vector(assessor.assess(&task), &task.task_id);
             let v = vv.composite_score(&weights);
-            let d = density.calculate(&vv, &task, &weights);
+            let r = feedback.correct_resource(density.resource_consumption(&task), &task.task_id);
+            let d = density.density_of(v, r);
             let decision = decider.decide(&task, vv, d);
             let meta = EmbodiedMeta::from_task(&task);
             Row {
@@ -216,9 +218,10 @@ fn order(rows: &[Row]) -> Vec<&str> {
 
 fn main() {
     let records = workload();
+    let baseline = FeedbackTracker::new();
 
-    let manip = evaluate(RobotMode::Manipulation, &records);
-    let inter = evaluate(RobotMode::Interaction, &records);
+    let manip = evaluate(RobotMode::Manipulation, &records, &baseline);
+    let inter = evaluate(RobotMode::Interaction, &records, &baseline);
     print_table(RobotMode::Manipulation, &manip);
     print_table(RobotMode::Interaction, &inter);
 
@@ -237,4 +240,48 @@ fn main() {
         voice(&manip),
         voice(&inter)
     );
+
+    // 反馈闭环（草案 §2.4/§3.5）：语音连续 2 窗口 deadline miss → U 上浮；
+    // 遥测持续超 WCET（250 > 1.5×100）→ R 惩罚。
+    let mut feedback = FeedbackTracker::new();
+    for _ in 0..2 {
+        feedback.record(
+            "3004",
+            100.0,
+            TaskOutcome {
+                deadline_missed: true,
+                exec_us: 90.0,
+            },
+        );
+    }
+    for _ in 0..2 {
+        feedback.record(
+            "3005",
+            100.0,
+            TaskOutcome {
+                deadline_missed: false,
+                exec_us: 250.0,
+            },
+        );
+    }
+    let corrected = evaluate(RobotMode::Manipulation, &records, &feedback);
+
+    println!();
+    println!("feedback loop (manipulation): voice misses 2 windows, telemetry overuses WCET");
+    for (pid, name) in [("3004", "voice-assistant"), ("3005", "telemetry-uploader")] {
+        let before = manip.iter().find(|r| r.name == name).unwrap();
+        let after = corrected.iter().find(|r| r.name == name).unwrap();
+        println!(
+            "  {:<20} V {:.3}->{:.3}  D {:.3}->{:.3}  {:?}->{:?}  (boost={:.1}, R_penalty={:.2})",
+            name,
+            before.v,
+            after.v,
+            before.d,
+            after.d,
+            before.priority,
+            after.priority,
+            feedback.urgency_boost(pid),
+            feedback.resource_penalty(pid)
+        );
+    }
 }
