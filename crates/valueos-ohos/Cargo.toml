@@ -1,0 +1,19 @@
+[package]
+name = "valueos-ohos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "OpenHarmony / LiteOS-M adapter for ValueOS: Ability/QoS sampling and kernel policy hooks"
+keywords = ["openHarmony", "harmonyos", "scheduler", "qos", "value-aware"]
+readme = "README.md"
+
+[dependencies]
+valueos-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
