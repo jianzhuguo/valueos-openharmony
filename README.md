@@ -56,17 +56,28 @@ LiteOS-M is **not Linux**: this is a separate kernel port from `valueos-openeule
 
 ## Sample data (mock pipeline)
 
-`MockAbilityManager::demo()` seeds two abilities; tests assert the full
-sample → decide → apply → flush path. Example of the policy actions a tick
-produces (from `full_pipeline_mock_system_to_kernel`):
+`MockAbilityManager::demo()` seeds two abilities:
 
-| pid | ability | QoS | policy action |
-|-----|---------|-----|---------------|
-| 2001 | mock:entry | High | priority=1, slice=12ms |
-| 2002 | mock:background | Background | priority=3, slice=12ms |
+| pid | name | QoS | cpu | memory | io_wait |
+|-----|------|-----|-----|--------|---------|
+| 2001 | mock:entry | High | 0.4 | 0.2 | 0.05 |
+| 2002 | mock:background | Background | 0.05 | 0.1 | 0.4 |
 
-`MockKernelHook` records every flush: `applied_actions` + score-table
-snapshots, so off-device runs are fully inspectable.
+QoS maps to the core priority scale via `QosLevel::to_core_priority`
+(Critical→0 … Background→4).
+
+The test `full_pipeline_mock_system_to_kernel` runs sample → apply → flush
+with a **fixed** `Priority::Medium` (2), `density=0.5`, `slice=12ms` for
+every task — it checks plumbing, not scoring. What `MockKernelHook` records
+for that run:
+
+| pid | policy action recorded |
+|-----|------------------------|
+| 2001 | priority=2, slice=12000us, density=5000 |
+| 2002 | priority=2, slice=12000us, density=5000 |
+
+`MockKernelHook` also stores score-table snapshots per flush, so off-device
+runs are fully inspectable.
 
 ## Build
 
