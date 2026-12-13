@@ -40,14 +40,17 @@ pub struct OhosKernelBackend; // impl ScheduleBackend
 
 ## Status
 
-Skeleton aligned with the core contract. In-memory paths are tested and usable off-device.
+Aligned with the core contract and `ValueOSRuntime`. In-memory paths are tested and usable off-device.
 
 | Piece | State |
 |-------|-------|
 | `TaskSource` / `ScheduleBackend` impls | Done (in-memory) |
-| Ability-manager IPC feed | TODO — `AbilityTaskSource::attach_system_feed` |
-| LiteOS-M scheduler hook sink | TODO — `OhosKernelBackend::flush_to_kernel` |
+| `attach_system_feed` | Done — mock ability-manager (`MockAbilityManager`) |
+| `flush_to_kernel` | Done — mock kernel hook (`MockKernelHook`) |
+| Ability-manager IPC feed | TODO — replace mock with real IPC |
+| LiteOS-M scheduler hook sink | TODO — replace mock with real hook |
 | Board bring-up | TODO |
+| `ValueOSRuntime` wiring | Same loop as Linux — sample → decide → apply |
 
 LiteOS-M is **not Linux**: this is a separate kernel port from `valueos-openeuler`, not a config flag.
 
