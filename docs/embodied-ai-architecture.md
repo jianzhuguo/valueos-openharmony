@@ -2,6 +2,7 @@
 
 > **状态：草案（draft），未立项。** 目标是回答「开源鸿蒙 + ValueOS 能否支撑具身智能操作系统」，
 > 并把任务模型与价值维度设计细化到可评估的程度。落地路径与风险一并列出，供决策取舍。
+> 竞品对照（RoboOH 开源鸿蒙具身智能的调度实现）见 [robooh-competitive-analysis.md](robooh-competitive-analysis.md)。
 
 ---
 
